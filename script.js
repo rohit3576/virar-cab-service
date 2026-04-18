@@ -1,6 +1,10 @@
 const navToggle = document.querySelector(".nav-toggle");
 const navLinks = document.querySelector(".nav-links");
 const navAnchorLinks = document.querySelectorAll(".nav-links a");
+const sections = document.querySelectorAll(".section");
+const hero = document.querySelector(".hero");
+const animatedCopy = document.querySelectorAll(".animated-copy");
+const rippleTargets = document.querySelectorAll(".btn, .mobile-bar-btn, .floating-whatsapp");
 
 if (navToggle && navLinks) {
   navToggle.addEventListener("click", () => {
@@ -19,7 +23,7 @@ navAnchorLinks.forEach((link) => {
   });
 });
 
-const fadeElements = document.querySelectorAll(".fade-up, .bounce-on-show");
+const fadeElements = document.querySelectorAll(".fade-up, .bounce-on-show, .animated-copy");
 
 const observer = new IntersectionObserver(
   (entries) => {
@@ -29,15 +33,30 @@ const observer = new IntersectionObserver(
         if (entry.target.classList.contains("bounce-on-show")) {
           entry.target.classList.add("bounce");
         }
+        if (entry.target.classList.contains("section")) {
+          entry.target.classList.add("in-view");
+        }
+      } else if (entry.target.classList.contains("section")) {
+        entry.target.classList.remove("in-view");
       }
     });
   },
   {
-    threshold: 0.2,
+    threshold: 0.18,
+    rootMargin: "0px 0px -8% 0px",
   }
 );
 
 fadeElements.forEach((element) => observer.observe(element));
+sections.forEach((section) => observer.observe(section));
+
+if (animatedCopy.length > 0) {
+  animatedCopy.forEach((copy, index) => {
+    setTimeout(() => {
+      copy.classList.add("visible");
+    }, 250 + index * 170);
+  });
+}
 
 const testimonials = document.querySelectorAll(".testimonial");
 const prevBtn = document.querySelector(".carousel-btn.prev");
@@ -84,4 +103,78 @@ if (testimonials.length > 0) {
       startAutoSlide();
     });
   }
+}
+
+let ticking = false;
+let lastScrollY = 0;
+
+function updateParallax() {
+  if (hero) {
+    const offset = Math.min(lastScrollY * 0.18, 90);
+    hero.style.backgroundPosition = `center calc(50% + ${offset}px)`;
+  }
+  ticking = false;
+}
+
+function requestParallax() {
+  lastScrollY = window.scrollY || window.pageYOffset;
+  if (!ticking) {
+    window.requestAnimationFrame(updateParallax);
+    ticking = true;
+  }
+}
+
+requestParallax();
+window.addEventListener("scroll", requestParallax, { passive: true });
+
+function addRipple(event) {
+  const button = event.currentTarget;
+  const rect = button.getBoundingClientRect();
+  const ripple = document.createElement("span");
+  ripple.className = "btn-ripple";
+  ripple.style.left = `${event.clientX - rect.left}px`;
+  ripple.style.top = `${event.clientY - rect.top}px`;
+  button.appendChild(ripple);
+  ripple.addEventListener("animationend", () => ripple.remove());
+}
+
+rippleTargets.forEach((button) => {
+  button.addEventListener("click", addRipple);
+});
+
+const carGalleryImages = document.querySelectorAll(".car-gallery .car-gallery-img");
+let carGalleryIndex = 0;
+let carGalleryIntervalId;
+
+function showCarGallerySlide(index) {
+  carGalleryImages.forEach((img, i) => {
+    img.classList.toggle("active", i === index);
+  });
+}
+
+function advanceCarGallery() {
+  if (carGalleryImages.length === 0) return;
+  carGalleryIndex = (carGalleryIndex + 1) % carGalleryImages.length;
+  showCarGallerySlide(carGalleryIndex);
+}
+
+function startCarGalleryAutoplay() {
+  if (carGalleryImages.length === 0) return;
+  clearInterval(carGalleryIntervalId);
+  carGalleryIntervalId = window.setInterval(advanceCarGallery, 3000);
+}
+
+if (carGalleryImages.length > 0) {
+  carGalleryIndex = Array.from(carGalleryImages).findIndex((img) => img.classList.contains("active"));
+  if (carGalleryIndex < 0) carGalleryIndex = 0;
+  showCarGallerySlide(carGalleryIndex);
+  startCarGalleryAutoplay();
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      clearInterval(carGalleryIntervalId);
+    } else {
+      startCarGalleryAutoplay();
+    }
+  });
 }
